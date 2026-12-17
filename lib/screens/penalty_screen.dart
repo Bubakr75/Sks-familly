@@ -9,7 +9,8 @@ import '../config/emerald_theme.dart';
 import '../widgets/point_action_panel.dart';
 
 class PenaltyScreen extends StatelessWidget {
-  const PenaltyScreen({super.key});
+  const PenaltyScreen({super.key, this.initialChildId});
+  final String? initialChildId;
 
   static const _config = PointActionConfig(
     title: 'Pénalité',
@@ -50,7 +51,7 @@ class PenaltyScreen extends StatelessWidget {
         elevation: 0,
         title: const SksPageTitle('Pénalité'),
       ),
-      body: const PointActionPanel(config: _config),
+      body: PointActionPanel(config: _config, initialChildId: initialChildId),
     );
   }
 }

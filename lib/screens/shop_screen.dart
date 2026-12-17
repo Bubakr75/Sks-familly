@@ -3,9 +3,8 @@ import '../widgets/screen_time_store.dart';
 //
 // Boutique de Récompenses SKS Family (remplace l'écran des badges).
 // Les enfants y dépensent leurs points durement gagnés pour des privilèges réels.
-// Design premium : cartes dorées, animations, style boutique de luxe.
+// Cartes crème et retour tactile animé.
 
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/family_provider.dart';
@@ -14,77 +13,6 @@ import '../models/reward_model.dart';
 import '../config/emerald_theme.dart';
 import '../utils/image_cache.dart';
 import 'wallet_screen.dart';
-
-// Pixel transparent 1x1 pour le fallback
-final kTransparentPixel = Uint8List.fromList([
-  0x89,
-  0x50,
-  0x4E,
-  0x47,
-  0x0D,
-  0x0A,
-  0x1A,
-  0x0A,
-  0x00,
-  0x00,
-  0x00,
-  0x0D,
-  0x49,
-  0x48,
-  0x44,
-  0x52,
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x00,
-  0x00,
-  0x00,
-  0x01,
-  0x08,
-  0x06,
-  0x00,
-  0x00,
-  0x00,
-  0x1F,
-  0x15,
-  0xC4,
-  0x89,
-  0x00,
-  0x00,
-  0x00,
-  0x0D,
-  0x49,
-  0x44,
-  0x41,
-  0x54,
-  0x78,
-  0x9C,
-  0x62,
-  0x00,
-  0x01,
-  0x00,
-  0x00,
-  0x05,
-  0x00,
-  0x01,
-  0x0D,
-  0x0A,
-  0x2D,
-  0xB4,
-  0x00,
-  0x00,
-  0x00,
-  0x00,
-  0x49,
-  0x45,
-  0x4E,
-  0x44,
-  0xAE,
-  0x42,
-  0x60,
-  0x82,
-]);
 
 class ShopScreen extends StatefulWidget {
   final String? childId;
@@ -377,11 +305,10 @@ class _ShopScreenState extends State<ShopScreen> with TickerProviderStateMixin {
                   ? const SliverToBoxAdapter(child: _EmptyShop())
                   : SliverGrid(
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        childAspectRatio: 0.75,
+                      SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: MediaQuery.sizeOf(context).width < 340 ? 1 : 2,
+                        mainAxisSpacing: 14, crossAxisSpacing: 12,
+                        mainAxisExtent: 158 + MediaQuery.textScalerOf(context).scale(136),
                       ),
                       delegate: SliverChildBuilderDelegate(
                         (context, index) {
@@ -422,12 +349,9 @@ class _ShopScreenState extends State<ShopScreen> with TickerProviderStateMixin {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 14,
-              backgroundColor: EmeraldPalette.emerald.withValues(alpha: 0.2),
-              child: Text(_selectedChild?.avatar ?? '👤',
-                  style: const TextStyle(fontSize: 16)),
-            ),
+            StableAvatar(photoBase64: _selectedChild?.photoBase64 ?? '',
+              emoji: _selectedChild?.avatar ?? '👤', name: _selectedChild?.name ?? '',
+              radius: 16, color: EmeraldPalette.surfaceHigh),
             const SizedBox(width: 8),
             Text(
               _selectedChild?.name ?? 'Choisir',
@@ -472,8 +396,8 @@ class _ShopScreenState extends State<ShopScreen> with TickerProviderStateMixin {
                     color: EmeraldPalette.textPrimary)),
             const SizedBox(height: 14),
             ...fp.children.map((c) => ListTile(
-                  leading: CircleAvatar(
-                      child: Text(c.avatar.isNotEmpty ? c.avatar : '👤')),
+                  leading: StableAvatar(photoBase64: c.photoBase64, emoji: c.avatar,
+                    name: c.name, radius: 22, color: EmeraldPalette.surfaceHigh),
                   title: Text(c.name,
                       style:
                           const TextStyle(color: EmeraldPalette.textPrimary)),
@@ -688,196 +612,74 @@ class _RewardCard extends StatefulWidget {
   State<_RewardCard> createState() => _RewardCardState();
 }
 
-class _RewardCardState extends State<_RewardCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _shimmerController;
-
-  @override
-  void initState() {
-    super.initState();
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 3),
-    );
-    if (widget.canAfford) _shimmerController.repeat();
-  }
-
-  @override
-  void didUpdateWidget(_RewardCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.canAfford && !_shimmerController.isAnimating) {
-      _shimmerController.repeat();
-    } else if (!widget.canAfford && _shimmerController.isAnimating) {
-      _shimmerController.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _shimmerController.dispose();
-    super.dispose();
-  }
+class _RewardCardState extends State<_RewardCard> {
+  bool pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final accent =
-        widget.canAfford ? EmeraldPalette.gold : EmeraldPalette.textMuted;
-
-    return GestureDetector(
-      onTap: widget.onBuy,
-      child: AnimatedBuilder(
-        animation: _shimmerController,
-        builder: (context, child) {
-          return Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  EmeraldPalette.surface,
-                  Color.lerp(EmeraldPalette.surface, Colors.black, 0.15)!,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: accent.withValues(alpha: widget.canAfford ? 0.5 : 0.1),
-                width: widget.canAfford ? 1.5 : 1,
-              ),
-              boxShadow: widget.canAfford
-                  ? [
-                      BoxShadow(
-                        color: EmeraldPalette.gold.withValues(alpha: 0.2),
-                        blurRadius: 16,
-                        spreadRadius: -2,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // 📸 Photo ou icône emoji dans un cercle avec halo
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: widget.reward.hasPhoto
-                          ? null
-                          : RadialGradient(
-                              colors: [
-                                accent.withValues(
-                                    alpha: widget.canAfford ? 0.3 : 0.08),
-                                Colors.transparent,
-                              ],
-                            ),
-                      image: widget.reward.hasPhoto
-                          ? DecorationImage(
-                              image: ImageCacheUtil.getImage(
-                                      widget.reward.photoBase64) ??
-                                  MemoryImage(kTransparentPixel),
-                              fit: BoxFit.cover,
-                              colorFilter: widget.canAfford
-                                  ? null
-                                  : const ColorFilter.mode(
-                                      Colors.grey, BlendMode.saturation),
-                            )
-                          : null,
-                    ),
-                    child: widget.reward.hasPhoto
-                        ? null
-                        : Center(
-                            child: Text(
-                              widget.reward.icon,
-                              style: TextStyle(
-                                fontSize: 28,
-                                color: widget.canAfford ? null : Colors.grey,
-                              ),
-                            ),
-                          ),
-                  ),
-                  const SizedBox(height: 10),
-                  // Titre
-                  Text(
-                    widget.reward.title,
-                    style: TextStyle(
-                      color: widget.canAfford
-                          ? EmeraldPalette.textPrimary
-                          : EmeraldPalette.textMuted,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  // Description courte
-                  if (widget.reward.description.isNotEmpty)
-                    Text(
-                      widget.reward.description,
-                      style: const TextStyle(
-                        color: EmeraldPalette.textSecondary,
-                        fontSize: 10,
-                      ),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  const Spacer(),
-                  // Prix (avec soldes si actifs)
-                  Builder(builder: (context) {
-                    final fp = context.watch<FamilyProvider>();
-                    final saleCost = fp.salePrice(widget.reward.cost);
-                    final onSale =
-                        fp.isSaleActive && saleCost < widget.reward.cost;
-                    return Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      decoration: BoxDecoration(
-                        color: (onSale ? Colors.redAccent : accent)
-                            .withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: (onSale ? Colors.redAccent : accent)
-                                .withValues(alpha: 0.3)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.stars_rounded,
-                              size: 16,
-                              color: onSale ? Colors.redAccent : accent),
-                          const SizedBox(width: 4),
-                          if (onSale) ...[
-                            Text('$saleCost',
-                                style: const TextStyle(
-                                    color: Colors.redAccent,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 16)),
-                            const SizedBox(width: 4),
-                            Text('${widget.reward.cost}',
-                                style: TextStyle(
-                                    color: accent.withValues(alpha: 0.4),
-                                    decoration: TextDecoration.lineThrough,
-                                    fontSize: 12)),
-                          ] else
-                            Text('${widget.reward.cost}',
-                                style: TextStyle(
-                                    color: accent,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 16)),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            ),
-          );
-        },
+    final fp = context.watch<FamilyProvider>();
+    final reward = widget.reward;
+    final cost = fp.salePrice(reward.cost);
+    final sale = fp.isSaleActive && cost < reward.cost;
+    final available = widget.canAfford;
+    const ink = Color(0xFF093E22);
+    final photo = reward.hasPhoto ? ImageCacheUtil.getImage(reward.photoBase64) : null;
+    return AnimatedScale(
+      scale: pressed ? .96 : 1,
+      duration: const Duration(milliseconds: 125),
+      child: Material(
+        color: const Color(0xFFFFFCF6), elevation: 5,
+        borderRadius: BorderRadius.circular(24), clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onBuy,
+          onHighlightChanged: (value) => setState(() => pressed = value),
+          child: Padding(padding: const EdgeInsets.all(12),
+            child: Column(children: [
+              Expanded(child: Center(child: DecoratedBox(
+                decoration: const BoxDecoration(shape: BoxShape.circle,
+                  gradient: RadialGradient(colors: [Color(0xFFE0F8CB), Color(0x00E0F8CB)])),
+                child: photo == null
+                    ? FittedBox(child: Text(reward.icon, style: const TextStyle(
+                        fontSize: 64, shadows: [Shadow(color: Color(0x35462910),
+                          offset: Offset(0, 5), blurRadius: 9)])))
+                    : ClipRRect(borderRadius: BorderRadius.circular(18),
+                        child: Image(image: photo, fit: BoxFit.contain)),
+              ))),
+              Text(reward.title, textAlign: TextAlign.center, maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: ink, fontSize: 16, fontWeight: FontWeight.w900)),
+              if (reward.description.isNotEmpty)
+                Text(reward.description, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFF42604D), fontSize: 11)),
+              const SizedBox(height: 8),
+              FittedBox(fit: BoxFit.scaleDown, child: DecoratedBox(
+                decoration: BoxDecoration(color: const Color(0xFFD8F6CE),
+                    borderRadius: BorderRadius.circular(22)),
+                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    const Icon(Icons.stars_rounded, color: Color(0xFFBF7A00), size: 20),
+                    Text(' $cost pts', style: const TextStyle(color: ink,
+                      fontWeight: FontWeight.w900, fontSize: 15)),
+                    if (sale) Text(' ${reward.cost}', style: const TextStyle(
+                      color: ink, decoration: TextDecoration.lineThrough)),
+                  ])))),
+              const SizedBox(height: 10),
+              AnimatedContainer(duration: const Duration(milliseconds: 200),
+                width: double.infinity, alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    colors: available
+                      ? const [Color(0xFF128540), Color(0xFF00612A)]
+                      : const [Color(0xFFEDEEEA), Color(0xFFD8DDD6)])),
+                child: available
+                  ? const FittedBox(child: Text('Choisir', style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w800)))
+                  : const Icon(Icons.lock_rounded, color: ink, size: 20,
+                      semanticLabel: 'Récompense verrouillée')),
+            ])),
+        ),
       ),
     );
   }

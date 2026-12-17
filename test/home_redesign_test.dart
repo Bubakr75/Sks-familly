@@ -51,6 +51,24 @@ Widget wrap(Widget child, {bool parent = false, DemoFamily? family}) {
 }
 
 void main() {
+  testWidgets('chaque bouton cible le bon profil sans ouvrir sa fiche', (tester) async {
+    final actions = <String>[];
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: SizedBox(
+      width: 320,
+      child: FamilyProfilesSection(
+        children: DemoFamily().children,
+        onOpenChild: (child) => actions.add(child.id),
+        onAdjust: (child, add) => actions.add('${child.id}:$add'),
+      ),
+    ))));
+    await tester.tap(find.byTooltip('Ajouter des points à Adam'));
+    await tester.tap(find.byTooltip('Retirer des points à Lina'));
+    await tester.tap(find.text('Lina'));
+    await tester.pumpAndSettle();
+    expect(actions, ['adam:true', 'lina:false', 'lina']);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('l’accueil reste lisible à 320 pixels', (tester) async {
     tester.view.physicalSize = const Size(320, 700);
     tester.view.devicePixelRatio = 1;
@@ -70,6 +88,8 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     expect(find.textContaining('à traiter'), findsNothing);
     expect(find.text('Adam'), findsNothing);
+    expect(find.byTooltip('Retirer des points à Lina'), findsNothing);
+    expect(find.byTooltip('Ajouter des points à Lina'), findsNothing);
     expect(find.text('Lina'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -140,7 +160,7 @@ void main() {
   });
 
   testWidgets(
-      'l’accueil met les bonus, pénalités et lignes avant les outils secondaires',
+      'l’accueil place les profils avant les raccourcis généraux',
       (tester) async {
     await tester.pumpWidget(wrap(const HomeScreen(), parent: true));
     await tester.pump(const Duration(seconds: 2));
@@ -148,7 +168,7 @@ void main() {
     expect(find.text('Sanctions et immunités'), findsOneWidget);
     expect(find.text('Checklist du jour'), findsNothing);
     expect(tester.getTopLeft(find.byType(HomeActionsPanel)).dy,
-        lessThan(tester.getTopLeft(find.text('Ma famille')).dy));
+        greaterThan(tester.getTopLeft(find.text('Ma famille')).dy));
     expect(tester.takeException(), isNull);
   });
 }

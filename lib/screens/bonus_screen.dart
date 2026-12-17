@@ -9,7 +9,8 @@ import '../config/emerald_theme.dart';
 import '../widgets/point_action_panel.dart';
 
 class BonusScreen extends StatelessWidget {
-  const BonusScreen({super.key});
+  const BonusScreen({super.key, this.initialChildId});
+  final String? initialChildId;
 
   static const _config = PointActionConfig(
     title: '✨ Bonus',
@@ -50,7 +51,7 @@ class BonusScreen extends StatelessWidget {
         elevation: 0,
         title: const SksPageTitle('Bonus'),
       ),
-      body: const PointActionPanel(config: _config),
+      body: PointActionPanel(config: _config, initialChildId: initialChildId),
     );
   }
 }

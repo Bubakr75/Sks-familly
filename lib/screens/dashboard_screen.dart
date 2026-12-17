@@ -121,30 +121,31 @@ class _DashboardScreenState extends State<DashboardScreen>
             backgroundColor: Colors.transparent,
             body: SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 22),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12, bottom: 8),
-                      child: const SksBrandBanner(),
-                    ),
+
                     // Header + bouton demandes (badge cloche)
                     _AnimatedFade(
                       animation: _headerAnim,
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Expanded(
-                            child: EmeraldHeader(
-                              title: '${_getGreeting()}, la famille.',
-                              subtitle:
-                                  'Les petits efforts font les grands progrès.',
-                              actionIcon: Icons.menu_rounded,
-                              onActionTap: () =>
-                                  Scaffold.of(context).openDrawer(),
-                            ),
-                          ),
+                    IconButton(tooltip: 'Menu', icon: const Icon(Icons.menu_rounded,
+                        color: EmeraldPalette.textPrimary),
+                        onPressed: () => Scaffold.of(context).openDrawer()),
+                    Expanded(child: Column(children: [
+                      const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        SksBrandLogo(size: 34),
+                        SizedBox(width: 8),
+                        Flexible(child: FittedBox(child: Text('SKS Family',
+                          style: TextStyle(color: EmeraldPalette.textPrimary,
+                            fontWeight: FontWeight.w900, fontSize: 24)))),
+                      ]),
+                      Text('${_getGreeting()}, la famille.',
+                        style: const TextStyle(color: EmeraldPalette.emeraldLight)),
+                    ])),
                           if (canUseInbox) ...[
                             if (kIsWeb) const SizedBox(width: 8),
                             _buildRequestsButton(fp),
@@ -153,36 +154,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                       ),
                     ),
 
-                    const SizedBox(height: 16),
-                    EmeraldCard(
-                        child: ListTile(
-                      leading: const Icon(Icons.sports_esports_rounded,
-                          color: EmeraldPalette.gold),
-                      title: const Text('Gagner des points, choisir son temps'),
-                      subtitle: const Text(
-                          'Bonne action : 1 point · 30 min : 3 points · 1 h : 5 points'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                              builder: (_) => const ScreenTimeNewScreen())),
-                    )),
-                    HomeActionsPanel(
-                      showParentActions: fp.memberRole != 'child' &&
-                          context.watch<PinProvider>().canPerformParentAction(),
-                      onBonus: () => PinGuard.guardNavigation(
-                          context, const BonusScreen()),
-                      onPenalty: () => PinGuard.guardNavigation(
-                          context, const PenaltyScreen()),
-                      onLines: () => Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                              builder: (_) => const PunishmentLinesScreen())),
-                      onPhoto: () => PinGuard.guardAction(context, () {
-                        startAiPhotoFlow(context);
-                      }),
-                      onTransfer: () => showTransferPointsSheet(context),
-                    ),
                     if (canUseInbox)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12),
@@ -215,6 +186,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                       animation: _profilesAnim,
                       child: FamilyProfilesSection(
                           children: sorted,
+                      onAdjust: fp.memberRole != 'child' &&
+                              context.watch<PinProvider>().canPerformParentAction()
+                          ? (child, add) => PinGuard.guardNavigation(context,
+                              add ? BonusScreen(initialChildId: child.id)
+                                  : PenaltyScreen(initialChildId: child.id))
+                          : null,
                           onOpenChild: (child) => Navigator.push(
                               context,
                               ZoomPageRoute(
@@ -222,6 +199,36 @@ class _DashboardScreenState extends State<DashboardScreen>
                                       childId: child.id)))),
                     ),
 
+                    const SizedBox(height: 16),
+                    EmeraldCard(
+                        child: ListTile(
+                      leading: const Icon(Icons.sports_esports_rounded,
+                          color: EmeraldPalette.gold),
+                      title: const Text('Gagner des points, choisir son temps'),
+                      subtitle: const Text(
+                          'Bonne action : 1 point · 30 min : 3 points · 1 h : 5 points'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (_) => const ScreenTimeNewScreen())),
+                    )),
+                    HomeActionsPanel(
+                      showParentActions: fp.memberRole != 'child' &&
+                          context.watch<PinProvider>().canPerformParentAction(),
+                      onBonus: () => PinGuard.guardNavigation(
+                          context, const BonusScreen()),
+                      onPenalty: () => PinGuard.guardNavigation(
+                          context, const PenaltyScreen()),
+                      onLines: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                              builder: (_) => const PunishmentLinesScreen())),
+                      onPhoto: () => PinGuard.guardAction(context, () {
+                        startAiPhotoFlow(context);
+                      }),
+                      onTransfer: () => showTransferPointsSheet(context),
+                    ),
                     // Quick Actions
                     _AnimatedFade(
                       animation: _actionsAnim,

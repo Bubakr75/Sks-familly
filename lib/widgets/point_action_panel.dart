@@ -1,3 +1,4 @@
+import '../utils/image_cache.dart';
 import 'sanction_selector.dart';
 // lib/widgets/point_action_panel.dart
 //
@@ -73,12 +74,14 @@ class PointActionConfig {
 /// un champ texte personnalisé pour décrire l'action précisément.
 class PointActionPanel extends StatefulWidget {
   final PointActionConfig config;
+  final String? initialChildId;
   final List<ChildModel>? children;
   final Future<int> Function(PointActionDraft draft)? submitAction;
 
   const PointActionPanel({
     super.key,
     required this.config,
+    this.initialChildId,
     this.children,
     this.submitAction,
   });
@@ -129,6 +132,7 @@ class _PointActionPanelState extends State<PointActionPanel>
   @override
   void initState() {
     super.initState();
+    _selectedChildId = widget.initialChildId;
     _celebrationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -661,6 +665,9 @@ class _PointActionPanelState extends State<PointActionPanel>
     final config = widget.config;
 
     // Auto-sélection du premier enfant
+    if (_selectedChildId != null && !children.any((c) => c.id == _selectedChildId)) {
+      return const Center(child: Text('Profil indisponible. Reviens à la liste des enfants.'));
+    }
     if (_selectedChildId == null && children.isNotEmpty) {
       _selectedChildId = children.first.id;
     }
@@ -682,17 +689,36 @@ class _PointActionPanelState extends State<PointActionPanel>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Titre ──
-                    Text(config.title,
-                        style: TextStyle(
-                            color: config.primaryColor,
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 2),
-                    Text(config.subtitle,
-                        style: const TextStyle(
-                            color: Colors.white54, fontSize: 14)),
-                    const SizedBox(height: 20),
+                      if (selectedChild != null)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFFBF2),
+                            borderRadius: BorderRadius.circular(26)),
+                          child: Column(children: [
+                            Text(config.title, style: const TextStyle(
+                              color: Color(0xFF093E22), fontSize: 22, fontWeight: FontWeight.w900)),
+                            const SizedBox(height: 8),
+                            AnimatedSwitcher(duration: const Duration(milliseconds: 220),
+                              child: StableAvatar(key: ValueKey(selectedChild.id),
+                                photoBase64: selectedChild.photoBase64,
+                                emoji: selectedChild.avatar, name: selectedChild.name,
+                                radius: 42, color: const Color(0xFFC9F2C6))),
+                            Text(selectedChild.name, style: const TextStyle(
+                              color: Color(0xFF093E22), fontSize: 21, fontWeight: FontWeight.w800)),
+                            Chip(backgroundColor: const Color(0xFFD8F6CE),
+                              side: BorderSide.none,
+                              label: Text('${selectedChild.points} pts',
+                                style: const TextStyle(color: Color(0xFF093E22),
+                                  fontWeight: FontWeight.w800))),
+                            Text(config.subtitle, textAlign: TextAlign.center,
+                              style: const TextStyle(color: Color(0xFF345A43))),
+                          ]),
+                        )
+                      else
+                        Text(config.title),
 
                     // ── Sélection enfant ──
                     if (children.length > 1)
@@ -734,8 +760,9 @@ class _PointActionPanelState extends State<PointActionPanel>
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(c.avatar.isNotEmpty ? c.avatar : '👤',
-                                        style: const TextStyle(fontSize: 22)),
+                                      StableAvatar(photoBase64: c.photoBase64,
+                                        emoji: c.avatar, name: c.name, radius: 15,
+                                        color: const Color(0xFFC9F2C6)),
                                     const SizedBox(width: 6),
                                     Column(
                                       crossAxisAlignment:
@@ -1136,11 +1163,9 @@ class _PointActionPanelState extends State<PointActionPanel>
                             spacing: 8,
                             runSpacing: 4,
                             children: [
-                              Text(
-                                  selectedChild.avatar.isNotEmpty
-                                      ? selectedChild.avatar
-                                      : '👤',
-                                  style: const TextStyle(fontSize: 24)),
+                              StableAvatar(photoBase64: selectedChild.photoBase64,
+                                emoji: selectedChild.avatar, name: selectedChild.name,
+                                radius: 16, color: const Color(0xFFC9F2C6)),
                               const SizedBox(width: 10),
                               Text('${selectedChild.name}:',
                                   style: const TextStyle(
