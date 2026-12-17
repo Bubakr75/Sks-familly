@@ -689,7 +689,22 @@ class _PointActionPanelState extends State<PointActionPanel>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                      if (selectedChild != null)
+                      if (selectedChild != null &&
+                          (MediaQuery.sizeOf(context).height < 720 ||
+                           MediaQuery.textScalerOf(context).scale(16) > 19))
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Row(children: [
+                            StableAvatar(photoBase64: selectedChild.photoBase64,
+                              emoji: selectedChild.avatar, name: selectedChild.name,
+                              radius: 24, color: const Color(0xFFC9F2C6)),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text('${selectedChild.name} · ${selectedChild.points} pts',
+                              maxLines: 2, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: config.accentColor,
+                                fontSize: 16, fontWeight: FontWeight.w800))),
+                          ]))
+                      else if (selectedChild != null)
                         Container(
                           width: double.infinity,
                           margin: const EdgeInsets.only(bottom: 16),
