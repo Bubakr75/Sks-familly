@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/family_provider.dart';
+import '../widgets/password_reset_dialog.dart';
 import '../services/family_ownership_service.dart';
 import '../services/firebase_session_service.dart';
 import '../services/firestore_service.dart';
@@ -645,6 +646,13 @@ class _FamilyScreenState extends State<FamilyScreen> {
                           ),
                         ],
                       ] else ...[
+                        Center(
+                          child: TextButton.icon(
+                            onPressed: () => showPasswordReset(context, ''),
+                            icon: const Icon(Icons.lock_reset_rounded),
+                            label: const Text('Mot de passe du compte oublié ?'),
+                          ),
+                        ),
                         _buildCreateSection(primary),
                         const SizedBox(height: 20),
                         _buildJoinSection(),

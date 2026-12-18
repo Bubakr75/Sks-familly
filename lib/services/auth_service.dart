@@ -217,6 +217,17 @@ class AuthService {
     return accountStatus;
   }
 
+  Future<void> requestPasswordReset(String address) async {
+    final email = _normalizeEmail(address);
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (error) {
+      // Même réponse pour une adresse inconnue afin de protéger les comptes.
+      if (error.code == 'user-not-found') return;
+      throw _mapError(error);
+    }
+  }
+
   Future<void> sendVerificationEmail() async {
     final user = currentUser;
     if (user == null || user.isAnonymous || user.emailVerified) {

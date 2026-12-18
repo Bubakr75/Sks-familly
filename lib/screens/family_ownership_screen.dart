@@ -1,3 +1,4 @@
+import '../widgets/password_reset_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -47,22 +48,39 @@ class _FamilyOwnershipScreenState extends State<FamilyOwnershipScreen> {
 
   Future<String?> _requestPassword(String title) async {
     final controller = TextEditingController();
+    var visible = false;
     final password = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
-        content: TextField(
-          controller: controller,
-          obscureText: true,
-          enableSuggestions: false,
-          autocorrect: false,
-          autofillHints: const [AutofillHints.password],
-          decoration: const InputDecoration(
-            labelText: 'Mot de passe du compte',
-          ),
-        ),
+        content: StatefulBuilder(
+            builder: (_, update) => TextField(
+                  controller: controller,
+                  obscureText: !visible,
+                  enableSuggestions: false,
+                  autocorrect: false,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: InputDecoration(
+                    labelText: 'Mot de passe du compte',
+                    suffixIcon: IconButton(
+                      tooltip: visible
+                          ? 'Masquer le mot de passe'
+                          : 'Afficher le mot de passe',
+                      onPressed: () => update(() => visible = !visible),
+                      icon: Icon(
+                          visible ? Icons.visibility_off : Icons.visibility),
+                    ),
+                  ),
+                )),
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              showPasswordReset(context, _auth.currentUser?.email ?? '');
+            },
+            child: const Text('Mot de passe oublié ?'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Annuler'),

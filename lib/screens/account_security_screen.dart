@@ -1,3 +1,4 @@
+import '../widgets/password_reset_dialog.dart';
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
@@ -18,6 +19,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
 
   late FirebaseAccountStatus _status;
   bool _busy = false;
+  bool _visible = false;
   bool _signInMode = false;
   String? _message;
   bool _messageIsError = false;
@@ -145,6 +147,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
   }
 
   void _clearPasswords() {
+    _visible = false;
     _passwordController.clear();
     _confirmationController.clear();
   }
@@ -231,16 +234,38 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
               TextField(
                 controller: _passwordController,
                 enabled: !_busy,
-                obscureText: true,
+                obscureText: !_visible,
                 enableSuggestions: false,
                 autocorrect: false,
                 autofillHints: const [AutofillHints.password],
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Mot de passe',
                   helperText: '10 caractères minimum',
-                  prefixIcon: Icon(Icons.lock_outline_rounded),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  suffixIcon: IconButton(
+                    tooltip: _visible
+                        ? 'Masquer le mot de passe'
+                        : 'Afficher le mot de passe',
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _visible = !_visible),
+                    icon: Icon(
+                        _visible ? Icons.visibility_off : Icons.visibility),
+                  ),
                 ),
               ),
+              if (_signInMode)
+                Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              setState(_clearPasswords);
+                              showPasswordReset(context, _emailController.text);
+                            },
+                      child: const Text('Mot de passe oublié ?'),
+                    )),
               if (!_signInMode) ...[
                 const SizedBox(height: 12),
                 TextField(
@@ -271,7 +296,15 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                 'fusion automatique ne sera faite.',
                 textAlign: TextAlign.center,
               ),
-            ] else if (!_status.emailVerified) ...[
+            ],
+            if (durable)
+              TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () => showPasswordReset(
+                          context, _auth.currentUser?.email ?? ''),
+                  child: const Text('Mot de passe oublié ?')),
+            if (durable && !_status.emailVerified) ...[
               FilledButton.icon(
                 onPressed: _busy ? null : _resendVerification,
                 icon: const Icon(Icons.mark_email_unread_rounded),
@@ -283,7 +316,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                 icon: const Icon(Icons.refresh_rounded),
                 label: const Text('J’ai vérifié mon adresse'),
               ),
-            ] else
+            ] else if (durable)
               OutlinedButton.icon(
                 onPressed: _busy ? null : _refresh,
                 icon: const Icon(Icons.refresh_rounded),
