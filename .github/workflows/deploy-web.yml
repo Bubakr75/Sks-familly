@@ -3,6 +3,9 @@ name: Deploy Web to Firebase
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '.github/workflows/deploy-join-status.yml'
+      - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
 
 permissions:
